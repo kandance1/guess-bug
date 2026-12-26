@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>猜bug　軟硬體門診</title>
+<meta name="description" content="生病的程式和機器排隊來掛號。選一科當值班工程師，靠問診猜出它們身上的毛病。">
+<meta name="theme-color" content="#1d4fa3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23fbfdfc'/%3E%3Ccircle cx='32' cy='32' r='23' fill='none' stroke='%23cf2f27' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='15' fill='none' stroke='%23cf2f27' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23cf2f27'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="sheet">
+  <header class="masthead">
+    <div class="brand">
+      <h1>猜bug</h1>
+      <p id="dept-name">軟體科</p>
+    </div>
+    <nav class="tools" aria-label="功能">
+      <button type="button" id="btn-archive">病歷</button>
+      <button type="button" id="btn-rules">玩法</button>
+      <button type="button" id="btn-settings">接上 AI</button>
+      <button type="button" id="btn-voice" aria-pressed="false" hidden>語音：關</button>
+    </nav>
+  </header>
+
+  <div class="depts" role="group" aria-label="你是哪一科的工程師">
+    <button type="button" data-dept="sw">軟體工程師</button>
+    <button type="button" data-dept="hw">硬體工程師</button>
+  </div>
+  <dl class="ticket" aria-label="掛號資訊">
+    <div><dt>看診號</dt><dd id="t-no">1</dd></div>
+    <div><dt>已看完</dt><dd><span id="t-done">0</span> / <span id="t-total">0</span> 位</dd></div>
+    <div><dt>問診</dt><dd><span id="t-asks">0</span> 次</dd></div>
+    <div class="ticket-state"><dt>狀態</dt><dd id="t-state">問診中</dd></div>
+  </dl>
+  <p class="past-bar" id="past-bar" hidden>
+    你正在看之前的病患。<button type="button" class="link" id="btn-latest">回到最新的病患</button>
+  </p>
+
+  <p class="past-bar" id="voice-note" role="status" hidden></p>
+
+  <main>
+    <dl class="card" id="card" aria-label="病患基本資料">
+      <div class="card-name"><dt>姓名</dt><dd id="c-nick"></dd></div>
+      <div><dt id="c-name-l"></dt><dd id="c-name"></dd></div>
+      <div><dt id="c-age-l"></dt><dd id="c-age"></dd></div>
+      <div><dt id="c-build-l"></dt><dd id="c-build"></dd></div>
+      <div class="wide"><dt id="c-past-l"></dt><dd id="c-past"></dd></div>
+      <div class="wide"><dt id="c-reason-l"></dt><dd id="c-reason"></dd></div>
+    </dl>
+    <ol class="chart" id="chart" aria-live="polite" aria-label="問診紀錄"></ol>
+
+    <section class="rx" id="rx" hidden aria-label="診斷結果">
+      <div class="stamp" id="rx-stamp" aria-hidden="true">確診</div>
+      <h2 id="rx-title">藥袋</h2>
+      <dl class="rx-rows">
+        <div><dt>病患</dt><dd id="rx-name"></dd></div>
+        <div><dt>診斷</dt><dd id="rx-answer"></dd></div>
+        <div><dt>病因</dt><dd id="rx-explain"></dd></div>
+        <div><dt>處方</dt><dd id="rx-fix"></dd></div>
+        <div><dt>紀錄</dt><dd id="rx-score"></dd></div>
+      </dl>
+      <div class="rx-actions">
+        <button type="button" class="btn" id="btn-next">下一位病患</button>
+        <button type="button" class="btn ghost" id="btn-image">存成圖片</button>
+        <button type="button" class="btn ghost" id="btn-share">複製戰績</button>
+        <button type="button" class="btn ghost" id="btn-archive-2">翻病歷</button>
+        <button type="button" class="btn ghost" id="btn-restart-2">重新問診</button>
+        <span class="rx-next" id="rx-next"></span>
+      </div>
+      <textarea class="share-box" id="share-box" rows="3" readonly hidden aria-label="戰績文字"></textarea>
+    </section>
+  </main>
+
+  <form class="ask" id="ask" autocomplete="off">
+    <div class="ask-row">
+      <label class="sr" for="ask-input">寫下你的問題或診斷</label>
+      <textarea id="ask-input" rows="1" maxlength="300" placeholder="寫下你的問題或診斷" enterkeyhint="send"></textarea>
+      <button type="button" class="mic" id="ask-mic" aria-pressed="false" aria-label="用說的" title="用說的" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></svg>
+      </button>
+      <button type="submit" class="btn" id="ask-send">送出</button>
+    </div>
+    <p class="mic-note" id="mic-note" role="status" hidden></p>
+    <div class="ask-meta">
+      <p class="mode" id="mode"></p>
+      <div class="ask-links">
+        <button type="button" class="link" id="btn-hint">要提示</button>
+        <button type="button" class="link" id="btn-skip">跳過這位</button>
+        <button type="button" class="link" id="btn-restart">重新問診</button>
+        <button type="button" class="link" id="btn-giveup">轉診看答案</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- 玩法 -->
+<dialog id="dlg-rules" aria-labelledby="rules-h">
+  <form method="dialog" class="dlg">
+    <h2 id="rules-h">玩法</h2>
+    <ul class="rules">
+      <li>選一科當值班工程師：軟體科看生病的程式，硬體科看生病的機器。兩科的進度分開記，隨時可以換。</li>
+      <li>病患一進來，先看病歷卡。接著在輸入框裡問它任何事：哪裡不舒服、什麼時候發作、最近有什麼變動。軟體可以要 log 和程式碼，硬體可以打開來看、量數字、換零件試。</li>
+      <li>覺得知道了，就把診斷寫在同一個輸入框送出。說出毛病的名稱，或把成因講清楚，都算確診。</li>
+      <li>問幾次都可以。卡住了有三個提示；真的沒轍，可以轉診看答案。</li>
+      <li>確診或轉診之後就能叫下一位，不想看的也可以先跳過。看過和跳過的病患都收在「病歷」，隨時可以翻回去。</li>
+      <li>打開右上角的「語音」，病患會開口回答；點病患的「病」字圖章，可以只聽那一句。輸入框旁邊有麥克風的話，也能用說的問診，聲音會交給瀏覽器的語音辨識服務，這個網站不會錄音。</li>
+      <li id="rules-trial" hidden>前 <span id="rules-trial-n">3</span> 位病患由 AI 扮演，免費試用，可以自由對話。你打的字會傳給 AI 服務商，不要輸入個人資料。</li>
+      <li>沒有 AI 的時候，病患照內建劇本回答，只聽得懂關鍵字。到「接上 AI」填自己的 API Key，病患就由 AI 扮演，可以自由對話。</li>
+    </ul>
+    <div class="dlg-actions" id="rules-pick">
+      <button class="btn" value="sw">我是軟體工程師</button>
+      <button class="btn" value="hw">我是硬體工程師</button>
+    </div>
+    <div class="dlg-actions" id="rules-close"><button class="btn" value="ok">繼續問診</button></div>
+  </form>
+</dialog>
+
+<!-- 病歷 -->
+<dialog id="dlg-archive" aria-labelledby="archive-h">
+  <form method="dialog" class="dlg">
+    <h2 id="archive-h">病歷</h2>
+    <ol class="archive" id="archive-list"></ol>
+    <p class="archive-more" id="archive-more" hidden></p>
+    <div class="dlg-actions"><button class="btn ghost" value="close">關閉</button></div>
+  </form>
+</dialog>
+
+<!-- 存成圖片 -->
+<dialog id="dlg-image" aria-labelledby="image-h">
+  <div class="dlg">
+    <h2 id="image-h">存成圖片</h2>
+    <label class="check"><input type="checkbox" id="img-mask"> 遮住答案，讓朋友自己猜</label>
+    <div class="img-frame" id="img-frame"><img id="img-preview" alt="" hidden></div>
+    <p class="set-status" id="img-status" role="status"></p>
+    <div class="dlg-actions">
+      <button type="button" class="btn" id="img-save" disabled>下載圖片</button>
+      <button type="button" class="btn ghost" id="img-send" hidden>分享</button>
+      <button type="button" class="btn ghost" id="img-close">關閉</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- 接上 AI -->
+<dialog id="dlg-settings" aria-labelledby="settings-h">
+  <div class="dlg">
+    <h2 id="settings-h">接上 AI</h2>
+    <p class="dlg-lead">填自己的 API Key，病患就改由 AI 扮演。金鑰只存在這台裝置的瀏覽器，請求直接送到服務商。</p>
+    <div class="field">
+      <label for="set-provider">服務商</label>
+      <select id="set-provider"></select>
+    </div>
+    <div class="field">
+      <label for="set-key">API Key</label>
+      <input id="set-key" type="password" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field">
+      <label for="set-model">模型</label>
+      <div class="field-row">
+        <input id="set-model" list="set-models" autocomplete="off" spellcheck="false">
+        <button type="button" class="btn ghost small" id="set-load">載入模型清單</button>
+      </div>
+      <datalist id="set-models"></datalist>
+      <p class="field-note" id="set-note"></p>
+    </div>
+    <div class="field">
+      <label for="set-url">API 網址</label>
+      <input id="set-url" type="url" autocomplete="off" spellcheck="false">
+    </div>
+    <label class="check"><input type="checkbox" id="set-remember"> 記住金鑰（沒勾的話，關掉分頁就忘記）</label>
+    <p class="set-status" id="set-status" role="status"></p>
+    <div class="dlg-actions">
+      <button type="button" class="btn" id="set-save">儲存</button>
+      <button type="button" class="btn ghost" id="set-test">儲存並測試</button>
+      <button type="button" class="btn ghost" id="set-clear">清除金鑰</button>
+      <button type="button" class="btn ghost" id="set-close">關閉</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="js/llm.js"></script>
+<script src="js/puzzles-sw.js"></script>
+<script src="js/puzzles-hw.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/share-card.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/trial.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

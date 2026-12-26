@@ -1,0 +1,20 @@
+# 猜bug — Cloudflare Pages 設定。由 deploy.sh 帶進暫存資料夾使用，不會公開。
+# AI 試用的金鑰不寫在這裡，用 secret 設定（TRIAL_API_KEY），做法見 README。
+name = "guess-bug-kandance"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "public"
+
+[vars]
+TRIAL_CASES = "3"           # 每位訪客可以跟 AI 看幾位病患（兩科合計）
+TRIAL_CASE_ASKS = "40"      # 同一位病患最多問 AI 幾句
+TRIAL_IP_CASES = "15"       # 同一個 IP 一天最多開幾位新病患（擋清 cookie 重來的）
+TRIAL_DAILY_ASKS = "500"    # 全站一天最多問 AI 幾句，花費的總開關
+TRIAL_PROVIDER = "openrouter"   # 換別家的金鑰要一起改：anthropic / openrouter / gemini / openai / zai / deepseek / custom；空白＝看金鑰開頭自動認
+TRIAL_MODEL = "z-ai/glm-5.3-flash"   # 空白＝用預設模型（anthropic、openrouter、zai 才有預設）
+TRIAL_BASE_URL = ""         # custom 才需要
+
+# 試用次數（資料表見 tools/trial.sql）
+[[d1_databases]]
+binding = "TRIAL"
+database_name = "guess-bug-trial"
+database_id = "ef8b05ab-2dc3-4be5-99db-efd4a30a5b89"

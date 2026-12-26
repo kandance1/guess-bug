@@ -1,0 +1,6 @@
+.DS_Store
+node_modules/
+.wrangler/
+# 金鑰只放在 Cloudflare 的 secret，不進版本庫
+.dev.vars*
+.env*
